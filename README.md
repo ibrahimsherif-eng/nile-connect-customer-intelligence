@@ -1,8 +1,8 @@
 # Nile Connect · Telecom Customer Data
 
-![CSV, customer IDs, usage and transactions](docs/assets/stack.svg)
+Three raw telecom tables support a first investigation into churn and service usage. **Only 2,000 of 3,000 distinct account IDs have matching usage records.** This guide shows how to reproduce that count before deciding which records to keep.
 
-A starting point for investigating customer churn and service usage. The current repository contains three raw tables. Cleaning, segmentation, churn modeling and evaluation remain future work.
+[Table definitions](#data-map) · [Coverage check](#can-the-tables-be-joined) · [Analysis plan](#analysis-plan)
 
 ## Data map
 
@@ -14,9 +14,11 @@ All three files live in [Unclean_dataset](Unclean_dataset). The spellings below 
 | `usage_behaviusage_behavior.csv` | Daily data volume, streaming, calls and roaming | Shares `customer_id` with customers |
 | `service_transactions .csv` | Transaction ID and service | Header has no customer key. There is a space before the extension. |
 
-## Inspect without printing customer records
+## Inspect the schema locally
 
-Run this from the repository root using Python 3. No third-party packages are required.
+Run both examples from the repository root with Python 3. They print column names and aggregate counts without displaying account records.
+
+No third-party packages are required.
 
 ```python
 import csv
