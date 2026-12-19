@@ -1,6 +1,6 @@
 # Nile Connect · Telecom Customer Data
 
-![Format](https://img.shields.io/badge/Data-CSV-087F5B)
+![CSV, customer IDs, usage and transactions](docs/assets/stack.svg)
 
 A starting point for investigating customer churn and service usage. The current repository contains three raw tables. Cleaning, segmentation, churn modeling and evaluation remain future work.
 
@@ -28,6 +28,53 @@ for path in sorted(Path("Unclean_dataset").glob("*.csv")):
         columns = next(rows)
         print(path.name, columns, sum(1 for _ in rows))
 ```
+
+## Can the tables be joined?
+
+![Two thousand of three thousand distinct customer IDs have a usage row](docs/assets/coverage.svg)
+
+*Computed from exact identifier strings in this checkout. Counts exclude headers and precede deduplication.*
+
+| Table | Rows | Columns | Distinct first-column keys |
+| --- | ---: | ---: | ---: |
+| Customers | 3,015 | 18 | 3,000 customer IDs |
+| Usage | 2,000 | 13 | 2,000 customer IDs |
+| Service transactions | 12,993 | 2 | 4,500 transaction IDs |
+
+An inner join would omit **1,000 distinct customer IDs**. A left join retains them, but first examine the 15 excess account rows. Repeated identifiers may represent different observations. A missing usage row cannot be interpreted as zero usage without further evidence.
+
+```mermaid
+flowchart TD
+    A[Customer records] --> B[Audit repeated IDs]
+    B --> C[Define one row per customer]
+    D[Usage records] --> E[Check key uniqueness]
+    C --> F[Proposed left join]
+    E --> F
+    F --> G[Flag missing usage]
+    H[Transaction and service] --> I[Separate service analysis]
+```
+
+*Proposed preparation workflow. The service file cannot be attached to customers using the current headers.*
+
+### Reproduce the coverage check
+
+```python
+import csv
+from pathlib import Path
+
+def keys(filename):
+    path = Path("Unclean_dataset") / filename
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        return [row["customer_id"] for row in csv.DictReader(stream)]
+
+accounts = keys("Customers.csv")
+usage = keys("usage_behaviusage_behavior.csv")
+print("Excess account rows", len(accounts) - len(set(accounts)))
+print("Matched IDs", len(set(accounts) & set(usage)))
+print("Without usage", len(set(accounts) - set(usage)))
+```
+
+For churn work, split by customer so repeated records cannot cross the train/test boundary. A first analysis should compare churn prevalence for accounts with and without a usage match. Confirm the collection period before using late payments or support calls as predictors.
 
 ## Analysis plan
 
